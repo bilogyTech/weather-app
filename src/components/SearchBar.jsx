@@ -2,8 +2,8 @@ import { useState } from "react";
 
 import {
   getWeather,
-  getWeatherByCoords,
   getForecast,
+  getWeatherByCoords,
   getForecastByCoords,
 } from "../services/weatherService";
 
@@ -14,11 +14,16 @@ function SearchBar({
   const [city, setCity] =
     useState("");
 
+  const [listening,
+    setListening] =
+    useState(false);
+
   async function handleSearch() {
     if (!city.trim()) {
       alert(
         "Please enter city name"
       );
+
       return;
     }
 
@@ -29,19 +34,25 @@ function SearchBar({
       const forecastData =
         await getForecast(city);
 
-      setWeather(weatherData);
+      setWeather(
+        weatherData
+      );
 
       setForecast(
         forecastData.list
       );
     } catch (error) {
-      alert(error.message);
+      alert(
+        error.message
+      );
     }
   }
 
-  function handleCurrentLocation() {
+  async function handleCurrentLocation() {
     navigator.geolocation.getCurrentPosition(
-      async (position) => {
+      async (
+        position
+      ) => {
         try {
           const lat =
             position.coords.latitude;
@@ -68,7 +79,9 @@ function SearchBar({
           setForecast(
             forecastData.list
           );
-        } catch (error) {
+        } catch (
+          error
+        ) {
           alert(
             error.message
           );
@@ -77,20 +90,112 @@ function SearchBar({
     );
   }
 
+  function startVoiceSearch() {
+    const SpeechRecognition =
+      window
+        .SpeechRecognition ||
+      window
+        .webkitSpeechRecognition;
+
+    if (
+      !SpeechRecognition
+    ) {
+      alert(
+        "Voice search is not supported in this browser."
+      );
+
+      return;
+    }
+
+    const recognition =
+      new SpeechRecognition();
+
+    recognition.lang =
+      "en-US";
+
+    recognition.interimResults =
+      false;
+
+    recognition.maxAlternatives =
+      1;
+
+    setListening(
+      true
+    );
+
+    recognition.start();
+
+    recognition.onresult =
+      async (
+        event
+      ) => {
+        const transcript =
+          event.results[0][0]
+            .transcript;
+
+        setCity(
+          transcript
+        );
+
+        try {
+          const weatherData =
+            await getWeather(
+              transcript
+            );
+
+          const forecastData =
+            await getForecast(
+              transcript
+            );
+
+          setWeather(
+            weatherData
+          );
+
+          setForecast(
+            forecastData.list
+          );
+        } catch (
+          error
+        ) {
+          alert(
+            error.message
+          );
+        }
+      };
+
+    recognition.onend =
+      () => {
+        setListening(
+          false
+        );
+      };
+
+    recognition.onerror =
+      () => {
+        setListening(
+          false
+        );
+      };
+  }
+
   return (
-    <div>
+    <div className="search-box">
       <input
         type="text"
-        placeholder="Enter city name"
+        placeholder="Search city..."
         value={city}
         onChange={(e) =>
           setCity(
             e.target.value
           )
         }
-        onKeyDown={(e) => {
+        onKeyDown={(
+          e
+        ) => {
           if (
-            e.key === "Enter"
+            e.key ===
+            "Enter"
           ) {
             handleSearch();
           }
@@ -102,7 +207,7 @@ function SearchBar({
           handleSearch
         }
       >
-        Search
+        🔍 Search
       </button>
 
       <button
@@ -110,7 +215,18 @@ function SearchBar({
           handleCurrentLocation
         }
       >
-        📍 Current Location
+        📍 Location
+      </button>
+
+      <button
+        className="voice-btn"
+        onClick={
+          startVoiceSearch
+        }
+      >
+        {listening
+          ? "🎙️"
+          : "🎤"}
       </button>
     </div>
   );
